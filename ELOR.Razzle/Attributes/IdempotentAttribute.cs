@@ -26,7 +26,7 @@ namespace ELOR.Razzle.Attributes
                 return;
             }
 
-            var user = context.HttpContext.RequestServices.GetRequiredService<UserSession>();
+            var user = context.HttpContext.RequestServices.GetRequiredService<CurrentSession>();
             var store = context.HttpContext.RequestServices.GetRequiredService<IdempotencyStore>();
 
             // TODO: for future, create an extension method for HttpContext

@@ -1,5 +1,4 @@
-﻿using ELOR.Razzle.Data;
-using ELOR.Razzle.Services.Infrastructure;
+﻿using ELOR.Razzle.Services.Infrastructure;
 
 namespace ELOR.Razzle.Middlewares
 {
@@ -15,19 +14,18 @@ namespace ELOR.Razzle.Middlewares
             _next = next;
         }
 
-        public async Task Invoke(HttpContext context, AccessTokenService tokens, UsersRegistry users, RazzleDbContextFactory factory, UserSession user)
+        public async Task Invoke(HttpContext context, AccessTokenService tokens, UsersRegistry users,
+            DatabaseManager database, SessionManager sessions, CurrentSession curSession)
         {
             var token = ExtractToken(context);
             if (!string.IsNullOrEmpty(token))
             {
-                var payload = tokens.Decode(token);
-                if (payload is not null)
+                var session = sessions.Get(token);
+                if (session != null)
                 {
-                    if (users.TryGetStorageName(payload.Username, out var storageName))
-                    {
-                        var db = factory.Open(storageName, payload.Password);
-                        user.Set(payload.Username, db);
-                    }
+                    users.TryGetUsername(session.UserId, out string username);
+                    var db = database.Open(session.DbFile, session.Dek);
+                    curSession.Set(username, session, db);
                 }
             }
 

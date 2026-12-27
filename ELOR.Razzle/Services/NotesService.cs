@@ -4,18 +4,17 @@ using ELOR.Razzle.DTO.Responses;
 using ELOR.Razzle.Mappings;
 using ELOR.Razzle.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using System.Runtime.InteropServices;
 
 namespace ELOR.Razzle.Services
 {
     public sealed class NotesService
     {
-        private readonly UserSession _session;
+        private readonly CurrentSession _session;
         private readonly RazzleMapper _mapper;
         private readonly TagsService _tags;
         private readonly TasksService _tasks;
 
-        public NotesService(UserSession session, RazzleMapper mapper, TagsService tags, TasksService tasks)
+        public NotesService(CurrentSession session, RazzleMapper mapper, TagsService tags, TasksService tasks)
         {
             _session = session;
             _mapper = mapper;
@@ -70,7 +69,7 @@ namespace ELOR.Razzle.Services
             };
 
             await _session.DB.Notes.AddAsync(note);
-            
+
             if (cash != null)
             {
                 cash.Note = note;
@@ -81,7 +80,8 @@ namespace ELOR.Razzle.Services
             {
                 foreach (var tag in attachedTags)
                 {
-                    await _session.DB.TagNotes.AddAsync(new TagNote { 
+                    await _session.DB.TagNotes.AddAsync(new TagNote
+                    {
                         Note = note,
                         TagId = tag.Id // because we use AsNoTracking in TagsService.GetInternalAsync
                     });
@@ -97,7 +97,7 @@ namespace ELOR.Razzle.Services
         {
             var query = _session.DB.Notes.Include(n => n.TagNotes).AsNoTracking();
 
-            if (request.TagIds?.Count > 0) 
+            if (request.TagIds?.Count > 0)
                 query = query.Where(n => n.TagNotes.Any(tn => request.TagIds.Contains(tn.TagId)));
 
             if (request.TaskId > 0) query = query.Where(n => n.TaskId == request.TaskId);

@@ -9,11 +9,11 @@ namespace ELOR.Razzle.Services
 {
     public class TasksService
     {
-        private readonly UserSession _session;
+        private readonly CurrentSession _session;
         private readonly RazzleMapper _mapper;
         private readonly TagsService _tags;
 
-        public TasksService(UserSession session, RazzleMapper mapper, TagsService tags)
+        public TasksService(CurrentSession session, RazzleMapper mapper, TagsService tags)
         {
             _session = session;
             _mapper = mapper;

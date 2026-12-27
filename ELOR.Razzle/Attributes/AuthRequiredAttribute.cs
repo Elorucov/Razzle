@@ -10,7 +10,7 @@ namespace ELOR.Razzle.Attributes
     {
         public Task OnAuthorizationAsync(AuthorizationFilterContext context)
         {
-            var user = context.HttpContext.RequestServices.GetRequiredService<UserSession>();
+            var user = context.HttpContext.RequestServices.GetRequiredService<CurrentSession>();
             if (!user.IsAuthenticated)
             {
                 context.Result = new ObjectResult(new ErrorEnvelope

@@ -1,6 +1,5 @@
 using ELOR.Razzle.API;
 using ELOR.Razzle.Controllers;
-using ELOR.Razzle.Data;
 using ELOR.Razzle.Mappings;
 using ELOR.Razzle.Middlewares;
 using ELOR.Razzle.ModelBinders;
@@ -18,7 +17,7 @@ namespace ELOR.Razzle
         {
             SQLitePCL.Batteries_V2.Init();
 
-            // Per-user encrypted SQLite files live next to the binary
+            // Directory where encrypted DB files are stored within users registry
             var dataDir = Path.Combine(AppContext.BaseDirectory, "data");
             Directory.CreateDirectory(dataDir);
 
@@ -40,31 +39,46 @@ namespace ELOR.Razzle
                     options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
                 });
 
+            if (builder.Environment.IsDevelopment())
+            {
+                builder.Services.AddCors(options =>
+                {
+                    options.AddDefaultPolicy(
+                        policy =>
+                        {
+                            policy.AllowAnyHeader();
+                            policy.AllowAnyMethod();
+                            policy.AllowAnyOrigin();
+                        });
+                });
+            }
+
             // FluentValidation property names are reported in camelCase
             ValidatorOptions.Global.PropertyNameResolver = (_, member, _) =>
                 member is null ? null : char.ToLowerInvariant(member.Name[0]) + member.Name[1..];
 
             builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly, includeInternalTypes: true);
 
-            builder.Services.AddSingleton(new RazzleDbContextFactory(dataDir));
             builder.Services.AddSingleton(new UsersRegistry(dataDir));
+            builder.Services.AddSingleton(new DatabaseManager(dataDir));
+            builder.Services.AddSingleton<SessionManager>();
             builder.Services.AddSingleton<AccessTokenService>();
-            builder.Services.AddSingleton<RazzleMapper>(); 
-            
+            builder.Services.AddSingleton<RazzleMapper>();
+
             builder.Services.AddMemoryCache();
             builder.Services.AddSingleton<IdempotencyStore>();
 
             builder.Services.AddSingleton<AuthService>();
+            builder.Services.AddScoped<CurrentSession>();
             builder.Services.AddScoped<TagsService>();
             builder.Services.AddScoped<TasksService>();
             builder.Services.AddScoped<NotesService>();
-
-            builder.Services.AddScoped<UserSession>();
 
             var app = builder.Build();
 
             app.UseMiddleware<APIExceptionMiddleware>();
             app.UseRouting();
+            if (app.Environment.IsDevelopment()) app.UseCors();
             app.UseMiddleware<AuthMiddleware>();
 
             app.MapControllers();

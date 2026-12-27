@@ -24,7 +24,7 @@ namespace ELOR.Razzle.Middlewares
             {
                 await ReturnAPIErrorAsync(context, ex);
             }
-            catch (AggregateException ex) when (ex.InnerException != null && ex.InnerException is ServiceException appex) 
+            catch (AggregateException ex) when (ex.InnerException != null && ex.InnerException is ServiceException appex)
             {
                 await ReturnAPIErrorAsync(context, appex);
             }
