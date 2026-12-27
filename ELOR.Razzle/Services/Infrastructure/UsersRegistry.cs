@@ -76,12 +76,12 @@ namespace ELOR.Razzle.Services.Infrastructure
                    ?? throw new InvalidDataException("Users registry file contains an invalid data");
         }
 
-        private async Task SaveAsync(List<UserEntry> file)
+        private async Task SaveAsync(List<UserEntry> data)
         {
             string tmp = FilePath + ".tmp";
             await using (var stream = File.Create(tmp))
             {
-                await JsonSerializer.SerializeAsync(stream, file, Json);
+                await JsonSerializer.SerializeAsync(stream, data, Json);
                 stream.Flush(flushToDisk: true);
             }
             File.Move(tmp, FilePath, overwrite: true);

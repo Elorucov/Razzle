@@ -88,6 +88,8 @@ namespace ELOR.Razzle
                     new ApiError { Code = ErrorCodes.UnknownMethod, Message = "Unknown method passed" },
                     StatusCodes.Status404NotFound, context.RequestAborted));
 
+            app.Services.GetService<SessionManager>().LoadActiveSessionsAsync().Wait();
+
             app.Run();
         }
     }

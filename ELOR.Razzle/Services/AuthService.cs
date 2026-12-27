@@ -62,7 +62,7 @@ namespace ELOR.Razzle.Services
             // Applies new migrations after app updates
             await _database.InitializeAsync(user.DbFile, dek);
 
-            var (token, expiresIn) = _sessions.Create(user, dek);
+            var (token, expiresIn) = await _sessions.CreateAsync(user, dek);
 
             return new SignInResponse
             {

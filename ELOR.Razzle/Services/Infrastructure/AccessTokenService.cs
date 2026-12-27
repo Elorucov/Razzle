@@ -24,9 +24,9 @@ namespace ELOR.Razzle.Services.Infrastructure
             _branca = new BrancaService(key, settings);
         }
 
-        public string Create(byte[] payload)
+        public string Create<T>(T payload)
         {
-            var token = _branca.Encode(payload);
+            var token = _branca.Encode(JsonSerializer.SerializeToUtf8Bytes<T>(payload));
             return token;
         }
 
