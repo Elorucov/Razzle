@@ -34,15 +34,10 @@ namespace ELOR.Razzle.Services
             {
                 var (kdf, key) = await KeyVault.WrapAsync(password, id, dek);
 
-                await using (var db = _database.Create(dbFile, dek, SqliteOpenMode.ReadWriteCreate))
-                {
-                    await db.OpenAsync();
-                    await using var cmd = db
-                    SqliteConnection.ClearPool(db);
-                }
+                await _database.InitializeAsync(dbFile, dek, SqliteOpenMode.ReadWriteCreate);
 
                 if (await _registry.TryAddAsync(new(id, username, dbFile, kdf, key))) return true;
-                File.Delete(dbFile); // username is used
+                _database.Delete(dbFile, dek); // username is used
                 return false;
             }
             finally { CryptographicOperations.ZeroMemory(dek); }
@@ -63,6 +58,9 @@ namespace ELOR.Razzle.Services
 
             byte[] dek = await KeyVault.TryUnwrapAsync(password, user);
             if (dek == null) throw ServiceException.AuthFailed();
+
+            // Applies new migrations after app updates
+            await _database.InitializeAsync(user.DbFile, dek);
 
             var (token, expiresIn) = _sessions.Create(user, dek);
 

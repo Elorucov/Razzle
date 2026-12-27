@@ -47,7 +47,7 @@ namespace ELOR.Razzle.Services.Infrastructure
         }
     }
 
-    public sealed class CurrentSession
+    public sealed class CurrentSession : IDisposable, IAsyncDisposable
     {
         public string Username { get; private set; } = string.Empty;
         public Session Session { get; private set; }
@@ -61,5 +61,8 @@ namespace ELOR.Razzle.Services.Infrastructure
             Session = session;
             DB = db;
         }
+
+        public void Dispose() => DB?.Dispose();
+        public ValueTask DisposeAsync() => DB?.DisposeAsync() ?? ValueTask.CompletedTask;
     }
 }

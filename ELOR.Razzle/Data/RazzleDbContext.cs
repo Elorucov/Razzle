@@ -7,11 +7,13 @@ namespace ELOR.Razzle.Data
     {
         public RazzleDbContext(DbContextOptions<RazzleDbContext> options) : base(options)
         {
+
         }
 
         public DbSet<Tag> Tags => Set<Tag>();
         public DbSet<TaskEntity> Tasks => Set<TaskEntity>();
         public DbSet<Note> Notes => Set<Note>();
+        public DbSet<MoneyAccount> MoneyAccounts => Set<MoneyAccount>();
         public DbSet<CashFlow> CashFlows => Set<CashFlow>();
         public DbSet<TagNote> TagNotes => Set<TagNote>();
         public DbSet<TagTask> TagTasks => Set<TagTask>();
@@ -22,6 +24,15 @@ namespace ELOR.Razzle.Data
             modelBuilder.Entity<Tag>(e =>
             {
                 e.ToTable("tags");
+                e.HasKey(t => t.Id);
+                e.Property(t => t.Id).ValueGeneratedOnAdd();
+                e.Property(t => t.Type).IsRequired();
+                e.Property(t => t.Name).IsRequired().HasMaxLength(64);
+            });
+
+            modelBuilder.Entity<MoneyAccount>(e =>
+            {
+                e.ToTable("money_accounts");
                 e.HasKey(t => t.Id);
                 e.Property(t => t.Id).ValueGeneratedOnAdd();
                 e.Property(t => t.Type).IsRequired();
@@ -57,8 +68,11 @@ namespace ELOR.Razzle.Data
                 e.HasOne(n => n.Task)
                     .WithMany(t => t.Notes)
                     .HasForeignKey(n => n.TaskId)
-                    .OnDelete(DeleteBehavior.Cascade)
+                    .OnDelete(DeleteBehavior.SetNull) // notes and money history survive
                     .IsRequired(false);
+
+                e.HasIndex(n => n.CreatedAt);
+                e.HasIndex(n => new { n.TaskId, n.CreatedAt });
             });
 
             modelBuilder.Entity<CashFlow>(e =>
@@ -67,6 +81,12 @@ namespace ELOR.Razzle.Data
                 e.HasKey(c => c.Id);
                 e.Property(c => c.Id).ValueGeneratedOnAdd();
                 e.Property(c => c.NoteId).IsRequired();
+
+                e.HasOne(t => t.TargetMoneyAccount)
+                    .WithMany()
+                    .HasForeignKey(t => t.TargetMoneyAccountId)
+                    .OnDelete(DeleteBehavior.Restrict) // don't lose the account of a cash flow
+                    .IsRequired(false);
 
                 e.HasOne(c => c.Note)
                     .WithOne(n => n.CashFlow)
