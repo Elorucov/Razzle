@@ -4,6 +4,7 @@ namespace ELOR.Razzle.DTO.Requests
 {
     public sealed class NoteCreateRequest : IIdempotentRequest
     {
+        public long? OccurredAt { get; set; }
         public string Text { get; set; }
         public List<uint> TagIds { get; set; } = new List<uint>();
         public CashFlowType? CashFlowType { get; set; }

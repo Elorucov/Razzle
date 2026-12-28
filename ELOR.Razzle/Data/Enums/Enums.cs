@@ -25,7 +25,7 @@ namespace ELOR.Razzle.Data.Enums
     [Flags]
     public enum NoteFlags : byte
     {
-        None = 0,
+        None = 0
     }
 
     public enum TagType : byte
@@ -39,7 +39,6 @@ namespace ELOR.Razzle.Data.Enums
     [Flags]
     public enum TaskFlags : byte
     {
-        None = 0,
-        IsCompleted = 1 << 0,
+        None = 0
     }
 }

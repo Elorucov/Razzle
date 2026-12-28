@@ -24,7 +24,7 @@ namespace ELOR.Razzle.Mappings
             return new NoteDTO
             {
                 Id = entity.Id,
-                CreatedAt = entity.CreatedAt,
+                OccurredAt = entity.OccurredAt,
                 Text = entity.Text,
                 IsCropped = isCropped,
                 TagIds = entity.TagNotes.Select(t => t.TagId).ToList(),
@@ -56,7 +56,7 @@ namespace ELOR.Razzle.Mappings
                 CreatedAt = entity.CreatedAt,
                 Name = entity.Name,
                 CompletionNoteId = entity.CompletionNoteId,
-                IsCompleted = entity.Flags.HasFlag(TaskFlags.IsCompleted)
+                IsCompleted = entity.CompletedAt.HasValue
             };
         }
 

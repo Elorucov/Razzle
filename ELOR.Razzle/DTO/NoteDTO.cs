@@ -3,7 +3,7 @@
     public sealed class NoteDTO
     {
         public uint Id { get; init; }
-        public long CreatedAt { get; init; }
+        public long OccurredAt { get; set; }
         public string Text { get; init; }
         public bool IsCropped { get; init; }
         public uint? TaskId { get; init; }

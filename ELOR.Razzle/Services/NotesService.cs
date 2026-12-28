@@ -2,6 +2,7 @@
 using ELOR.Razzle.Data.Enums;
 using ELOR.Razzle.DTO.Requests;
 using ELOR.Razzle.DTO.Responses;
+using ELOR.Razzle.Extensions;
 using ELOR.Razzle.Mappings;
 using ELOR.Razzle.Services.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +58,8 @@ namespace ELOR.Razzle.Services
             if (request.CashFlowType.HasValue)
             {
                 var flow = request.CashFlowType.Value;
+                bool isIncrease = flow.IsIncrease();
+
                 if (request.MoneyAccountId == 0) throw ServiceException.InvalidParam("moneyAccountId", "required if cashFlowType is defined");
                 if (request.Amount == 0) throw ServiceException.InvalidParam("amount", "required if cashFlowType is defined");
 
@@ -79,7 +82,7 @@ namespace ELOR.Razzle.Services
                 MoneyAccount targetAcc = null;
 
                 if (sourceAcc == null) throw ServiceException.NoMoneyAccountFound();
-                if (sourceAcc.CurrentBalance < request.Amount) throw ServiceException.NotEnoughMoneyInAccount();
+                if (sourceAcc.CurrentBalance < request.Amount && !isIncrease) throw ServiceException.NotEnoughMoneyInAccount();
 
                 if (flow == CashFlowType.TransferBetweenAccounts)
                 {
@@ -87,13 +90,9 @@ namespace ELOR.Razzle.Services
                     if (targetAcc == null) throw ServiceException.NoMoneyAccountFoundForTransfer();
                 }
 
-                long updatedBalance = flow switch
-                {
-                    CashFlowType.Earned => sourceAcc.CurrentBalance + request.Amount,
-                    CashFlowType.LoanTaken => sourceAcc.CurrentBalance + request.Amount,
-                    CashFlowType.DebtReturned => sourceAcc.CurrentBalance + request.Amount,
-                    _ => sourceAcc.CurrentBalance - request.Amount
-                };
+                long updatedBalance = isIncrease
+                    ? sourceAcc.CurrentBalance + request.Amount
+                    : sourceAcc.CurrentBalance - request.Amount;
 
                 cash = new CashFlow
                 {
@@ -117,7 +116,8 @@ namespace ELOR.Razzle.Services
             {
                 Text = request.Text,
                 TaskId = taskId,
-                CreatedAt = DateTimeOffset.Now.ToUnixTimeMilliseconds()
+                CreatedAt = DateTimeOffset.Now.ToUnixTimeMilliseconds(),
+                OccurredAt = request.OccurredAt ?? DateTimeOffset.Now.ToUnixTimeMilliseconds()
             };
 
             await _session.DB.Notes.AddAsync(note);

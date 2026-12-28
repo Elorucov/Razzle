@@ -64,6 +64,7 @@ namespace ELOR.Razzle.Data
                 e.HasKey(n => n.Id);
                 e.Property(n => n.Id).ValueGeneratedOnAdd();
                 e.Property(n => n.CreatedAt).IsRequired();
+                e.Property(n => n.OccurredAt).IsRequired();
                 e.Property(n => n.Flags).IsRequired();
                 e.Property(n => n.Text).IsRequired();
 
@@ -83,6 +84,7 @@ namespace ELOR.Razzle.Data
                 e.HasKey(c => c.Id);
                 e.Property(c => c.Id).ValueGeneratedOnAdd();
                 e.Property(c => c.NoteId).IsRequired();
+                e.Property(c => c.MoneyAccountId).IsRequired();
 
                 e.HasOne(t => t.TargetMoneyAccount)
                     .WithMany()

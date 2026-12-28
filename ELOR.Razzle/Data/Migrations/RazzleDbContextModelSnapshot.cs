@@ -86,6 +86,9 @@ namespace ELOR.Razzle.Data.Migrations
                     b.Property<byte>("Flags")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("OccurredAt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<uint?>("TaskId")
                         .HasColumnType("INTEGER");
 
