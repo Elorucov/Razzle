@@ -37,6 +37,8 @@ namespace ELOR.Razzle.Data
                 e.Property(t => t.Id).ValueGeneratedOnAdd();
                 e.Property(t => t.Type).IsRequired();
                 e.Property(t => t.Name).IsRequired().HasMaxLength(64);
+                e.Property(t => t.InitialBalance).IsRequired();
+                e.Property(t => t.CurrentBalance);
             });
 
             modelBuilder.Entity<TaskEntity>(e =>

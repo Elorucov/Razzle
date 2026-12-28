@@ -16,5 +16,10 @@
         public const ushort NoTagsFound = 200;
 
         public const ushort NoTaskFound = 300;
+
+        public const ushort NoMoneyAccountFound = 400;
+        public const ushort NoMoneyAccountFoundForTransfer = 401;
+        public const ushort NotEnoughMoneyInAccount = 402;
+        public const ushort CannotTransferSameAccount = 403;
     }
 }

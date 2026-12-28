@@ -12,8 +12,12 @@ namespace ELOR.Razzle.Mappings
         [MapperIgnoreSource(nameof(Tag.TagNotes))]
         [MapperIgnoreSource(nameof(Tag.TagTasks))]
         public partial TagDTO ToDto(Tag entity);
-
         public partial List<TagDTO> ToDto(List<Tag> entities);
+
+        [MapperIgnoreSource(nameof(MoneyAccount.CashFlows))]
+        [MapperIgnoreSource(nameof(MoneyAccount.InitialBalance))]
+        public partial MoneyAccountDTO ToDto(MoneyAccount entity);
+        public partial List<MoneyAccountDTO> ToDto(List<MoneyAccount> entities);
 
         public NoteDTO ToDto(Note entity, bool isCropped = false)
         {

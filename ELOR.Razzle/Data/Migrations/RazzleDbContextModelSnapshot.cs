@@ -55,6 +55,12 @@ namespace ELOR.Razzle.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("CurrentBalance")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("InitialBalance")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(64)

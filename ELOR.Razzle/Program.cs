@@ -72,6 +72,7 @@ namespace ELOR.Razzle
             builder.Services.AddScoped<CurrentSession>();
             builder.Services.AddScoped<TagsService>();
             builder.Services.AddScoped<TasksService>();
+            builder.Services.AddScoped<MoneyAccountsService>();
             builder.Services.AddScoped<NotesService>();
 
             var app = builder.Build();

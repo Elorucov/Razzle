@@ -37,5 +37,17 @@
 
         public static ServiceException NoTaskFound() =>
             new(ErrorCodes.NoTaskFound, "No task with requested id was found", StatusCodes.Status400BadRequest);
+
+        public static ServiceException NoMoneyAccountFound() =>
+            new(ErrorCodes.NoMoneyAccountFound, "No account with requested id was found", StatusCodes.Status400BadRequest);
+
+        public static ServiceException NoMoneyAccountFoundForTransfer() =>
+            new(ErrorCodes.NoMoneyAccountFound, "No account with requested id was found for transfer there", StatusCodes.Status400BadRequest);
+
+        public static ServiceException NotEnoughMoneyInAccount() =>
+            new(ErrorCodes.NotEnoughMoneyInAccount, "There is not enough money in the account", StatusCodes.Status400BadRequest);
+
+        public static ServiceException CannotTransferSameAccount() =>
+            new(ErrorCodes.CannotTransferSameAccount, "Cannot transfer from between the same account", StatusCodes.Status400BadRequest);
     }
 }

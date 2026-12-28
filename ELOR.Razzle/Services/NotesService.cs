@@ -1,4 +1,5 @@
 ﻿using ELOR.Razzle.Data.Entities;
+using ELOR.Razzle.Data.Enums;
 using ELOR.Razzle.DTO.Requests;
 using ELOR.Razzle.DTO.Responses;
 using ELOR.Razzle.Mappings;
@@ -12,13 +13,15 @@ namespace ELOR.Razzle.Services
         private readonly CurrentSession _session;
         private readonly RazzleMapper _mapper;
         private readonly TagsService _tags;
+        private readonly MoneyAccountsService _accounts;
         private readonly TasksService _tasks;
 
-        public NotesService(CurrentSession session, RazzleMapper mapper, TagsService tags, TasksService tasks)
+        public NotesService(CurrentSession session, RazzleMapper mapper, TagsService tags, MoneyAccountsService accounts, TasksService tasks)
         {
             _session = session;
             _mapper = mapper;
             _tags = tags;
+            _accounts = accounts;
             _tasks = tasks;
         }
 
@@ -28,17 +31,6 @@ namespace ELOR.Razzle.Services
         public async Task<uint> CreateAsync(NoteCreateRequest request)
         {
             CashFlow cash = null;
-
-            if (request.CashFlowType.HasValue)
-            {
-                if (request.Amount == 0) throw ServiceException.InvalidParam("amount", "required if cashFlowType is defined");
-
-                cash = new CashFlow
-                {
-                    FlowType = request.CashFlowType.Value,
-                    Amount = request.Amount
-                };
-            }
 
             // Checking tags.
             // If request have tag ids, but no one are found in DB,
@@ -59,6 +51,66 @@ namespace ELOR.Razzle.Services
                 var task = await _tasks.GetInternalAsync(request.TaskId);
                 if (task == null) throw ServiceException.NoTaskFound();
                 taskId = task.Id;
+            }
+
+            // TODO: вынести в отдельный сервис CashFlow.
+            if (request.CashFlowType.HasValue)
+            {
+                var flow = request.CashFlowType.Value;
+                if (request.MoneyAccountId == 0) throw ServiceException.InvalidParam("moneyAccountId", "required if cashFlowType is defined");
+                if (request.Amount == 0) throw ServiceException.InvalidParam("amount", "required if cashFlowType is defined");
+
+                List<uint> accIds = new List<uint>(2) { request.MoneyAccountId };
+
+                if (flow == CashFlowType.TransferBetweenAccounts)
+                {
+                    if (request.TargetMoneyAccountId == 0)
+                        throw ServiceException.InvalidParam("targetMoneyAccountId", "required if cashFlowType = transferBetweenAccounts");
+
+                    if (request.MoneyAccountId == request.TargetMoneyAccountId)
+                        throw ServiceException.CannotTransferSameAccount();
+
+                    accIds.Add(request.TargetMoneyAccountId);
+                }
+
+                // Checking money accounts
+                var acc = await _accounts.GetInternalAsync(accIds);
+                MoneyAccount sourceAcc = acc.accounts.SingleOrDefault(a => a.Id == request.MoneyAccountId);
+                MoneyAccount targetAcc = null;
+
+                if (sourceAcc == null) throw ServiceException.NoMoneyAccountFound();
+                if (sourceAcc.CurrentBalance < request.Amount) throw ServiceException.NotEnoughMoneyInAccount();
+
+                if (flow == CashFlowType.TransferBetweenAccounts)
+                {
+                    targetAcc = acc.accounts.SingleOrDefault(a => a.Id == request.TargetMoneyAccountId);
+                    if (targetAcc == null) throw ServiceException.NoMoneyAccountFoundForTransfer();
+                }
+
+                long updatedBalance = flow switch
+                {
+                    CashFlowType.Earned => sourceAcc.CurrentBalance + request.Amount,
+                    CashFlowType.LoanTaken => sourceAcc.CurrentBalance + request.Amount,
+                    CashFlowType.DebtReturned => sourceAcc.CurrentBalance + request.Amount,
+                    _ => sourceAcc.CurrentBalance - request.Amount
+                };
+
+                cash = new CashFlow
+                {
+                    FlowType = request.CashFlowType.Value,
+                    MoneyAccount = sourceAcc,
+                    Amount = request.Amount,
+                    TargetMoneyAccount = targetAcc
+                };
+
+                sourceAcc.CurrentBalance = updatedBalance;
+                _session.DB.MoneyAccounts.Update(sourceAcc);
+
+                if (flow == CashFlowType.TransferBetweenAccounts)
+                {
+                    targetAcc.CurrentBalance = targetAcc.CurrentBalance + request.Amount;
+                    _session.DB.MoneyAccounts.Update(targetAcc);
+                }
             }
 
             Note note = new Note

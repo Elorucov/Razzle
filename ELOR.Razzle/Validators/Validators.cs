@@ -35,6 +35,18 @@ namespace ELOR.Razzle.Validators
         }
     }
 
+    public sealed class MoneyAccountAddRequestValidator : AbstractValidator<MoneyAccountAddRequest>
+    {
+        public MoneyAccountAddRequestValidator()
+        {
+            RuleFor(x => x.Name)
+                .NotEmpty()
+                .Length(0, 64);
+            RuleFor(x => x.Type).NotEmpty();
+            RuleFor(x => x.Balance).GreaterThan(0);
+        }
+    }
+
     public sealed class NoteCreateRequestValidator : AbstractValidator<NoteCreateRequest>
     {
         public NoteCreateRequestValidator()
