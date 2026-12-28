@@ -17,7 +17,7 @@ namespace ELOR.Razzle.Services.Infrastructure
             RespectNullableAnnotations = true
         };
 
-        private readonly AccessTokenService _tokenService;
+        private readonly AccessTokenProvider _tokenService;
         private readonly DatabaseManager _database;
         private readonly ILogger<SessionManager> _logger;
         private readonly uint _lifetimeSeconds; // 0 = non-expiring
@@ -28,7 +28,7 @@ namespace ELOR.Razzle.Services.Infrastructure
         private static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         private static bool IsExpired(long expiresAt) => expiresAt != 0 && expiresAt <= Now;
 
-        public SessionManager(AccessTokenService tokenService, DatabaseManager database, IConfiguration configuration, ILogger<SessionManager> logger)
+        public SessionManager(AccessTokenProvider tokenService, DatabaseManager database, IConfiguration configuration, ILogger<SessionManager> logger)
         {
             _tokenService = tokenService;
             _database = database;

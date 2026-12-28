@@ -3,11 +3,11 @@ using System.Text.Json;
 
 namespace ELOR.Razzle.Services.Infrastructure
 {
-    public sealed class AccessTokenService
+    public sealed class AccessTokenProvider
     {
         private readonly BrancaService _branca;
 
-        public AccessTokenService(IConfiguration configuration)
+        public AccessTokenProvider(IConfiguration configuration)
         {
             var hexKey = configuration["Auth:BrancaKey"]
                          ?? throw new InvalidOperationException("Auth:BrancaKey is not configured.");
@@ -24,13 +24,13 @@ namespace ELOR.Razzle.Services.Infrastructure
 
         public string Create<T>(T payload)
         {
-            var token = _branca.Encode(JsonSerializer.SerializeToUtf8Bytes<T>(payload));
+            var token = _branca.Encode(JsonSerializer.SerializeToUtf8Bytes(payload));
             return token;
         }
 
         public T Decode<T>(string token)
         {
-            if (!_branca.TryDecode(token, out var payload)) return (T)default;
+            if (!_branca.TryDecode(token, out var payload)) return default;
 
             try
             {
@@ -38,7 +38,7 @@ namespace ELOR.Razzle.Services.Infrastructure
             }
             catch (JsonException)
             {
-                return (T)default;
+                return default;
             }
         }
     }

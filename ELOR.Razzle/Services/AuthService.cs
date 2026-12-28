@@ -63,6 +63,7 @@ namespace ELOR.Razzle.Services
             await _database.InitializeAsync(user.DbFile, dek);
 
             var (token, expiresIn) = await _sessions.CreateAsync(user, dek);
+            CryptographicOperations.ZeroMemory(dek);
 
             return new SignInResponse
             {

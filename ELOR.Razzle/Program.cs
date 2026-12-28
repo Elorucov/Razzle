@@ -62,7 +62,7 @@ namespace ELOR.Razzle
             builder.Services.AddSingleton(new UsersRegistry(dataDir));
             builder.Services.AddSingleton(new DatabaseManager(dataDir));
             builder.Services.AddSingleton<SessionManager>();
-            builder.Services.AddSingleton<AccessTokenService>();
+            builder.Services.AddSingleton<AccessTokenProvider>();
             builder.Services.AddSingleton<RazzleMapper>();
 
             builder.Services.AddMemoryCache();

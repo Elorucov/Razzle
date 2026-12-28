@@ -14,7 +14,7 @@ namespace ELOR.Razzle.Middlewares
             _next = next;
         }
 
-        public async Task Invoke(HttpContext context, AccessTokenService tokens, UsersRegistry users,
+        public async Task Invoke(HttpContext context, AccessTokenProvider tokens, UsersRegistry users,
             DatabaseManager database, SessionManager sessions, CurrentSession curSession)
         {
             var token = ExtractToken(context);
