@@ -22,6 +22,13 @@ namespace ELOR.Razzle.Data.Enums
         [JsonStringEnumMemberName("deposit")] Deposit = 3
     }
 
+    public enum DebtType : byte
+    {
+        [JsonStringEnumMemberName("borrowed")] Borrowed = 0, // я занял / я должен
+        [JsonStringEnumMemberName("lent")] Lent = 1        // я одолжил / мне должны
+    }
+
+    // empty now, but reserved for future features
     [Flags]
     public enum NoteFlags : byte
     {
@@ -36,6 +43,7 @@ namespace ELOR.Razzle.Data.Enums
         [JsonStringEnumMemberName("work")] Work = 3
     }
 
+    // empty now, but reserved for future features
     [Flags]
     public enum TaskFlags : byte
     {

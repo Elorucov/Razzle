@@ -12,6 +12,7 @@ namespace ELOR.Razzle.Data.Entities
         public uint? TaskId { get; set; }
         public TaskEntity Task { get; set; }
         public CashFlow CashFlow { get; set; }
+        public Debt Debt { get; set; }
 
         public ICollection<TagNote> TagNotes { get; set; } = new List<TagNote>();
     }

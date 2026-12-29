@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace ELOR.Razzle.Data.Migrations
 {
     [DbContext(typeof(RazzleDbContext))]
-    [Migration("20261227100622_InitialCreate")]
+    [Migration("20261229080916_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -28,28 +28,86 @@ namespace ELOR.Razzle.Data.Migrations
                     b.Property<long>("Amount")
                         .HasColumnType("INTEGER");
 
-                    b.Property<byte?>("FlowType")
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<uint?>("DebtId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte>("FlowType")
                         .HasColumnType("INTEGER");
 
                     b.Property<uint>("MoneyAccountId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<uint>("NoteId")
+                    b.Property<uint?>("NoteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("OccurredAt")
                         .HasColumnType("INTEGER");
 
                     b.Property<uint?>("TargetMoneyAccountId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<uint?>("TaskId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("DebtId");
 
                     b.HasIndex("MoneyAccountId");
 
                     b.HasIndex("NoteId")
                         .IsUnique();
 
+                    b.HasIndex("OccurredAt");
+
                     b.HasIndex("TargetMoneyAccountId");
 
-                    b.ToTable("cash_flows", (string)null);
+                    b.HasIndex("TaskId", "OccurredAt");
+
+                    b.ToTable("cash_flows", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_cash_flows_amount", "\"Amount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ELOR.Razzle.Data.Entities.Debt", b =>
+                {
+                    b.Property<uint>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CurrentDebt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("InitialDebt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<uint?>("NoteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("OccurredAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte>("Type")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NoteId")
+                        .IsUnique();
+
+                    b.ToTable("debts", (string)null);
                 });
 
             modelBuilder.Entity("ELOR.Razzle.Data.Entities.MoneyAccount", b =>
@@ -58,10 +116,22 @@ namespace ELOR.Razzle.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CurrentBalance")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("InitialBalance")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
+
+                    b.Property<long>("OpenedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<byte>("Type")
                         .HasColumnType("INTEGER");
@@ -83,6 +153,9 @@ namespace ELOR.Razzle.Data.Migrations
                     b.Property<byte>("Flags")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("OccurredAt")
+                        .HasColumnType("INTEGER");
+
                     b.Property<uint?>("TaskId")
                         .HasColumnType("INTEGER");
 
@@ -92,9 +165,9 @@ namespace ELOR.Razzle.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CreatedAt");
+                    b.HasIndex("OccurredAt");
 
-                    b.HasIndex("TaskId", "CreatedAt");
+                    b.HasIndex("TaskId", "OccurredAt");
 
                     b.ToTable("notes", (string)null);
                 });
@@ -180,28 +253,51 @@ namespace ELOR.Razzle.Data.Migrations
 
             modelBuilder.Entity("ELOR.Razzle.Data.Entities.CashFlow", b =>
                 {
+                    b.HasOne("ELOR.Razzle.Data.Entities.Debt", "Debt")
+                        .WithMany("CashFlows")
+                        .HasForeignKey("DebtId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ELOR.Razzle.Data.Entities.MoneyAccount", "MoneyAccount")
                         .WithMany("CashFlows")
                         .HasForeignKey("MoneyAccountId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("ELOR.Razzle.Data.Entities.Note", "Note")
                         .WithOne("CashFlow")
                         .HasForeignKey("ELOR.Razzle.Data.Entities.CashFlow", "NoteId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("ELOR.Razzle.Data.Entities.MoneyAccount", "TargetMoneyAccount")
                         .WithMany()
                         .HasForeignKey("TargetMoneyAccountId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ELOR.Razzle.Data.Entities.TaskEntity", "Task")
+                        .WithMany("CashFlows")
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Debt");
+
                     b.Navigation("MoneyAccount");
 
                     b.Navigation("Note");
 
                     b.Navigation("TargetMoneyAccount");
+
+                    b.Navigation("Task");
+                });
+
+            modelBuilder.Entity("ELOR.Razzle.Data.Entities.Debt", b =>
+                {
+                    b.HasOne("ELOR.Razzle.Data.Entities.Note", "Note")
+                        .WithOne("Debt")
+                        .HasForeignKey("ELOR.Razzle.Data.Entities.Debt", "NoteId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Note");
                 });
 
             modelBuilder.Entity("ELOR.Razzle.Data.Entities.Note", b =>
@@ -262,6 +358,11 @@ namespace ELOR.Razzle.Data.Migrations
                     b.Navigation("CompletionNote");
                 });
 
+            modelBuilder.Entity("ELOR.Razzle.Data.Entities.Debt", b =>
+                {
+                    b.Navigation("CashFlows");
+                });
+
             modelBuilder.Entity("ELOR.Razzle.Data.Entities.MoneyAccount", b =>
                 {
                     b.Navigation("CashFlows");
@@ -270,6 +371,8 @@ namespace ELOR.Razzle.Data.Migrations
             modelBuilder.Entity("ELOR.Razzle.Data.Entities.Note", b =>
                 {
                     b.Navigation("CashFlow");
+
+                    b.Navigation("Debt");
 
                     b.Navigation("TagNotes");
                 });
@@ -283,6 +386,8 @@ namespace ELOR.Razzle.Data.Migrations
 
             modelBuilder.Entity("ELOR.Razzle.Data.Entities.TaskEntity", b =>
                 {
+                    b.Navigation("CashFlows");
+
                     b.Navigation("Notes");
 
                     b.Navigation("TagTasks");

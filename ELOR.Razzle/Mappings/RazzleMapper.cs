@@ -16,6 +16,7 @@ namespace ELOR.Razzle.Mappings
 
         [MapperIgnoreSource(nameof(MoneyAccount.CashFlows))]
         [MapperIgnoreSource(nameof(MoneyAccount.InitialBalance))]
+        [MapperIgnoreSource(nameof(MoneyAccount.CreatedAt))]
         public partial MoneyAccountDTO ToDto(MoneyAccount entity);
         public partial List<MoneyAccountDTO> ToDto(List<MoneyAccount> entities);
 
@@ -29,8 +30,7 @@ namespace ELOR.Razzle.Mappings
                 IsCropped = isCropped,
                 TagIds = entity.TagNotes.Select(t => t.TagId).ToList(),
                 TaskId = entity.TaskId,
-                CashFlow = entity.CashFlow != null && entity.CashFlow.FlowType.HasValue ?
-                    ToDto(entity.CashFlow) : null
+                CashFlow = ToDto(entity.CashFlow)
             };
         }
 
@@ -43,7 +43,7 @@ namespace ELOR.Razzle.Mappings
         {
             return new CashFlowDTO
             {
-                FlowType = entity.FlowType.Value,
+                FlowType = entity.FlowType,
                 Amount = entity.Amount
             };
         }

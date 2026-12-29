@@ -16,8 +16,12 @@ namespace ELOR.Razzle.Data.Migrations
                 {
                     Id = table.Column<uint>(type: "INTEGER", nullable: false)
                         .Annotation("Sqlite:Autoincrement", true),
+                    CreatedAt = table.Column<long>(type: "INTEGER", nullable: false),
+                    OpenedAt = table.Column<long>(type: "INTEGER", nullable: false),
                     Type = table.Column<byte>(type: "INTEGER", nullable: false),
-                    Name = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false)
+                    Name = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
+                    InitialBalance = table.Column<long>(type: "INTEGER", nullable: false),
+                    CurrentBalance = table.Column<long>(type: "INTEGER", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -44,21 +48,26 @@ namespace ELOR.Razzle.Data.Migrations
                 {
                     Id = table.Column<uint>(type: "INTEGER", nullable: false)
                         .Annotation("Sqlite:Autoincrement", true),
-                    NoteId = table.Column<uint>(type: "INTEGER", nullable: false),
-                    FlowType = table.Column<byte>(type: "INTEGER", nullable: true),
+                    CreatedAt = table.Column<long>(type: "INTEGER", nullable: false),
+                    OccurredAt = table.Column<long>(type: "INTEGER", nullable: false),
+                    FlowType = table.Column<byte>(type: "INTEGER", nullable: false),
                     Amount = table.Column<long>(type: "INTEGER", nullable: false),
                     MoneyAccountId = table.Column<uint>(type: "INTEGER", nullable: false),
-                    TargetMoneyAccountId = table.Column<uint>(type: "INTEGER", nullable: true)
+                    TargetMoneyAccountId = table.Column<uint>(type: "INTEGER", nullable: true),
+                    DebtId = table.Column<uint>(type: "INTEGER", nullable: true),
+                    NoteId = table.Column<uint>(type: "INTEGER", nullable: true),
+                    TaskId = table.Column<uint>(type: "INTEGER", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_cash_flows", x => x.Id);
+                    table.CheckConstraint("CK_cash_flows_amount", "\"Amount\" > 0");
                     table.ForeignKey(
                         name: "FK_cash_flows_money_accounts_MoneyAccountId",
                         column: x => x.MoneyAccountId,
                         principalTable: "money_accounts",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_cash_flows_money_accounts_TargetMoneyAccountId",
                         column: x => x.TargetMoneyAccountId,
@@ -68,12 +77,32 @@ namespace ELOR.Razzle.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "debts",
+                columns: table => new
+                {
+                    Id = table.Column<uint>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    CreatedAt = table.Column<long>(type: "INTEGER", nullable: false),
+                    OccurredAt = table.Column<long>(type: "INTEGER", nullable: false),
+                    Type = table.Column<byte>(type: "INTEGER", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", maxLength: 128, nullable: false),
+                    NoteId = table.Column<uint>(type: "INTEGER", nullable: true),
+                    InitialDebt = table.Column<long>(type: "INTEGER", nullable: false),
+                    CurrentDebt = table.Column<long>(type: "INTEGER", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_debts", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "notes",
                 columns: table => new
                 {
                     Id = table.Column<uint>(type: "INTEGER", nullable: false)
                         .Annotation("Sqlite:Autoincrement", true),
                     CreatedAt = table.Column<long>(type: "INTEGER", nullable: false),
+                    OccurredAt = table.Column<long>(type: "INTEGER", nullable: false),
                     Flags = table.Column<byte>(type: "INTEGER", nullable: false),
                     Text = table.Column<string>(type: "TEXT", nullable: false),
                     TaskId = table.Column<uint>(type: "INTEGER", nullable: true)
@@ -155,6 +184,11 @@ namespace ELOR.Razzle.Data.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_cash_flows_DebtId",
+                table: "cash_flows",
+                column: "DebtId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_cash_flows_MoneyAccountId",
                 table: "cash_flows",
                 column: "MoneyAccountId");
@@ -166,19 +200,35 @@ namespace ELOR.Razzle.Data.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_cash_flows_OccurredAt",
+                table: "cash_flows",
+                column: "OccurredAt");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_cash_flows_TargetMoneyAccountId",
                 table: "cash_flows",
                 column: "TargetMoneyAccountId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_notes_CreatedAt",
-                table: "notes",
-                column: "CreatedAt");
+                name: "IX_cash_flows_TaskId_OccurredAt",
+                table: "cash_flows",
+                columns: new[] { "TaskId", "OccurredAt" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_notes_TaskId_CreatedAt",
+                name: "IX_debts_NoteId",
+                table: "debts",
+                column: "NoteId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_notes_OccurredAt",
                 table: "notes",
-                columns: new[] { "TaskId", "CreatedAt" });
+                column: "OccurredAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_notes_TaskId_OccurredAt",
+                table: "notes",
+                columns: new[] { "TaskId", "OccurredAt" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_tags_notes_NoteId",
@@ -196,12 +246,36 @@ namespace ELOR.Razzle.Data.Migrations
                 column: "CompletionNoteId");
 
             migrationBuilder.AddForeignKey(
+                name: "FK_cash_flows_debts_DebtId",
+                table: "cash_flows",
+                column: "DebtId",
+                principalTable: "debts",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Restrict);
+
+            migrationBuilder.AddForeignKey(
                 name: "FK_cash_flows_notes_NoteId",
                 table: "cash_flows",
                 column: "NoteId",
                 principalTable: "notes",
                 principalColumn: "Id",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.SetNull);
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_cash_flows_tasks_TaskId",
+                table: "cash_flows",
+                column: "TaskId",
+                principalTable: "tasks",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.SetNull);
+
+            migrationBuilder.AddForeignKey(
+                name: "FK_debts_notes_NoteId",
+                table: "debts",
+                column: "NoteId",
+                principalTable: "notes",
+                principalColumn: "Id",
+                onDelete: ReferentialAction.SetNull);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_notes_tasks_TaskId",
@@ -227,6 +301,9 @@ namespace ELOR.Razzle.Data.Migrations
 
             migrationBuilder.DropTable(
                 name: "tags_tasks");
+
+            migrationBuilder.DropTable(
+                name: "debts");
 
             migrationBuilder.DropTable(
                 name: "money_accounts");

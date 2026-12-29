@@ -11,9 +11,10 @@ namespace ELOR.Razzle.Data
         }
 
         public DbSet<Tag> Tags => Set<Tag>();
+        public DbSet<MoneyAccount> MoneyAccounts => Set<MoneyAccount>();
+        public DbSet<Debt> Debts => Set<Debt>();
         public DbSet<TaskEntity> Tasks => Set<TaskEntity>();
         public DbSet<Note> Notes => Set<Note>();
-        public DbSet<MoneyAccount> MoneyAccounts => Set<MoneyAccount>();
         public DbSet<CashFlow> CashFlows => Set<CashFlow>();
         public DbSet<TagNote> TagNotes => Set<TagNote>();
         public DbSet<TagTask> TagTasks => Set<TagTask>();
@@ -35,10 +36,34 @@ namespace ELOR.Razzle.Data
                 e.ToTable("money_accounts");
                 e.HasKey(t => t.Id);
                 e.Property(t => t.Id).ValueGeneratedOnAdd();
+                e.Property(c => c.CreatedAt).IsRequired();
+                e.Property(c => c.OpenedAt).IsRequired();
                 e.Property(t => t.Type).IsRequired();
                 e.Property(t => t.Name).IsRequired().HasMaxLength(64);
                 e.Property(t => t.InitialBalance).IsRequired();
                 e.Property(t => t.CurrentBalance);
+            });
+
+            modelBuilder.Entity<Debt>(e =>
+            {
+                e.ToTable("debts");
+                e.HasKey(t => t.Id);
+                e.Property(t => t.Id).ValueGeneratedOnAdd();
+                e.Property(c => c.CreatedAt).IsRequired();
+                e.Property(c => c.OccurredAt).IsRequired();
+                e.Property(t => t.Type).IsRequired();
+                e.Property(t => t.Name).IsRequired().HasMaxLength(128);
+                e.Property(c => c.NoteId);
+                e.Property(t => t.InitialDebt).IsRequired();
+                e.Property(t => t.CurrentDebt);
+
+                e.HasOne(c => c.Note)
+                    .WithOne(n => n.Debt)
+                    .HasForeignKey<Debt>(c => c.NoteId)
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .IsRequired(false);
+
+                e.HasIndex(c => c.NoteId).IsUnique();
             });
 
             modelBuilder.Entity<TaskEntity>(e =>
@@ -50,7 +75,6 @@ namespace ELOR.Razzle.Data
                 e.Property(t => t.Flags).IsRequired();
                 e.Property(t => t.Name).IsRequired().HasMaxLength(128);
 
-                // SetNull for CompletionNoteId
                 e.HasOne(t => t.CompletionNote)
                     .WithMany()
                     .HasForeignKey(t => t.CompletionNoteId)
@@ -74,17 +98,42 @@ namespace ELOR.Razzle.Data
                     .OnDelete(DeleteBehavior.SetNull) // notes and money history survive
                     .IsRequired(false);
 
-                e.HasIndex(n => n.CreatedAt);
-                e.HasIndex(n => new { n.TaskId, n.CreatedAt });
+                e.HasIndex(n => n.OccurredAt);
+                e.HasIndex(n => new { n.TaskId, n.OccurredAt });
             });
 
             modelBuilder.Entity<CashFlow>(e =>
             {
-                e.ToTable("cash_flows");
+                e.ToTable("cash_flows", t => t.HasCheckConstraint("CK_cash_flows_amount", "\"Amount\" > 0"));
                 e.HasKey(c => c.Id);
                 e.Property(c => c.Id).ValueGeneratedOnAdd();
-                e.Property(c => c.NoteId).IsRequired();
+                e.Property(c => c.NoteId);
+                e.Property(c => c.CreatedAt).IsRequired();
+                e.Property(c => c.OccurredAt).IsRequired();
                 e.Property(c => c.MoneyAccountId).IsRequired();
+
+                e.Property(c => c.FlowType).IsRequired();
+                e.HasIndex(c => c.OccurredAt);
+
+                e.HasOne(c => c.MoneyAccount)
+                    .WithMany(a => a.CashFlows)
+                    .HasForeignKey(c => c.MoneyAccountId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                e.HasOne(c => c.Debt)
+                    .WithMany(d => d.CashFlows)
+                    .HasForeignKey(c => c.DebtId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired(false);
+
+                e.HasOne(c => c.Task)
+                    .WithMany(t => t.CashFlows)
+                    .HasForeignKey(c => c.TaskId)
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .IsRequired(false);
+
+                e.HasIndex(c => new { c.TaskId, c.OccurredAt });
 
                 e.HasOne(t => t.TargetMoneyAccount)
                     .WithMany()
@@ -95,8 +144,8 @@ namespace ELOR.Razzle.Data
                 e.HasOne(c => c.Note)
                     .WithOne(n => n.CashFlow)
                     .HasForeignKey<CashFlow>(c => c.NoteId)
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .IsRequired(false);
 
                 e.HasIndex(c => c.NoteId).IsUnique();
             });

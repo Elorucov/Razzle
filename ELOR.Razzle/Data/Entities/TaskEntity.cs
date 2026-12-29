@@ -13,6 +13,7 @@ namespace ELOR.Razzle.Data.Entities
         public Note CompletionNote { get; set; }
 
         public ICollection<Note> Notes { get; set; } = new List<Note>();
+        public ICollection<CashFlow> CashFlows { get; set; } = new List<CashFlow>();
         public ICollection<TagTask> TagTasks { get; set; } = new List<TagTask>();
     }
 }
