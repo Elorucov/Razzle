@@ -54,7 +54,12 @@ namespace ELOR.Razzle
             }
 
             // FluentValidation property names are reported in camelCase
+            // PropertyNameResolver changes requestParams -> key
             ValidatorOptions.Global.PropertyNameResolver = (_, member, _) =>
+                member is null ? null : char.ToLowerInvariant(member.Name[0]) + member.Name[1..];
+
+            // DisplayNameResolver changes prop name in requestParams -> value to the same as PropertyNameResolver
+            ValidatorOptions.Global.DisplayNameResolver = (_, member, _) =>
                 member is null ? null : char.ToLowerInvariant(member.Name[0]) + member.Name[1..];
 
             builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly, includeInternalTypes: true);
@@ -72,6 +77,7 @@ namespace ELOR.Razzle
             builder.Services.AddScoped<CurrentSession>();
             builder.Services.AddScoped<TagsService>();
             builder.Services.AddScoped<TasksService>();
+            builder.Services.AddScoped<CashFlowsService>();
             builder.Services.AddScoped<MoneyAccountsService>();
             builder.Services.AddScoped<NotesService>();
 

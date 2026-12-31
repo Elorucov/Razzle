@@ -46,8 +46,5 @@
 
         public static ServiceException NotEnoughMoneyInAccount() =>
             new(ErrorCodes.NotEnoughMoneyInAccount, "There is not enough money in the account", StatusCodes.Status400BadRequest);
-
-        public static ServiceException CannotTransferSameAccount() =>
-            new(ErrorCodes.CannotTransferSameAccount, "Cannot transfer from between the same account", StatusCodes.Status400BadRequest);
     }
 }

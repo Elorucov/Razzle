@@ -7,10 +7,6 @@ namespace ELOR.Razzle.DTO.Requests
         public long? OccurredAt { get; set; }
         public string Text { get; set; }
         public List<uint> TagIds { get; set; } = new List<uint>();
-        public CashFlowType? CashFlowType { get; set; }
-        public long Amount { get; set; }
-        public uint MoneyAccountId { get; set; }
-        public uint TargetMoneyAccountId { get; set; }
         public uint TaskId { get; set; }
 
         public int RandomId { get; set; }

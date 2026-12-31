@@ -31,8 +31,6 @@ namespace ELOR.Razzle.Services
         //    если девайс попытался создать заметку оффлайн.
         public async Task<uint> CreateAsync(NoteCreateRequest request)
         {
-            CashFlow cash = null;
-
             // Checking tags.
             // If request have tag ids, but no one are found in DB,
             // we throwing an exception
@@ -54,64 +52,6 @@ namespace ELOR.Razzle.Services
                 taskId = task.Id;
             }
 
-            // TODO: вынести в отдельный сервис CashFlow.
-            if (request.CashFlowType.HasValue)
-            {
-                var flow = request.CashFlowType.Value;
-                bool isIncrease = flow.IsIncrease();
-
-                if (request.MoneyAccountId == 0) throw ServiceException.InvalidParam("moneyAccountId", "required if cashFlowType is defined");
-                if (request.Amount == 0) throw ServiceException.InvalidParam("amount", "required if cashFlowType is defined");
-
-                List<uint> accIds = new List<uint>(2) { request.MoneyAccountId };
-
-                if (flow == CashFlowType.TransferBetweenAccounts)
-                {
-                    if (request.TargetMoneyAccountId == 0)
-                        throw ServiceException.InvalidParam("targetMoneyAccountId", "required if cashFlowType = transferBetweenAccounts");
-
-                    if (request.MoneyAccountId == request.TargetMoneyAccountId)
-                        throw ServiceException.CannotTransferSameAccount();
-
-                    accIds.Add(request.TargetMoneyAccountId);
-                }
-
-                // Checking money accounts
-                var acc = await _accounts.GetInternalAsync(accIds);
-                MoneyAccount sourceAcc = acc.accounts.SingleOrDefault(a => a.Id == request.MoneyAccountId);
-                MoneyAccount targetAcc = null;
-
-                if (sourceAcc == null) throw ServiceException.NoMoneyAccountFound();
-                if (sourceAcc.CurrentBalance < request.Amount && !isIncrease) throw ServiceException.NotEnoughMoneyInAccount();
-
-                if (flow == CashFlowType.TransferBetweenAccounts)
-                {
-                    targetAcc = acc.accounts.SingleOrDefault(a => a.Id == request.TargetMoneyAccountId);
-                    if (targetAcc == null) throw ServiceException.NoMoneyAccountFoundForTransfer();
-                }
-
-                long updatedBalance = isIncrease
-                    ? sourceAcc.CurrentBalance + request.Amount
-                    : sourceAcc.CurrentBalance - request.Amount;
-
-                cash = new CashFlow
-                {
-                    FlowType = request.CashFlowType.Value,
-                    MoneyAccount = sourceAcc,
-                    Amount = request.Amount,
-                    TargetMoneyAccount = targetAcc
-                };
-
-                sourceAcc.CurrentBalance = updatedBalance;
-                _session.DB.MoneyAccounts.Update(sourceAcc);
-
-                if (flow == CashFlowType.TransferBetweenAccounts)
-                {
-                    targetAcc.CurrentBalance = targetAcc.CurrentBalance + request.Amount;
-                    _session.DB.MoneyAccounts.Update(targetAcc);
-                }
-            }
-
             Note note = new Note
             {
                 Text = request.Text,
@@ -121,12 +61,6 @@ namespace ELOR.Razzle.Services
             };
 
             await _session.DB.Notes.AddAsync(note);
-
-            if (cash != null)
-            {
-                cash.Note = note;
-                await _session.DB.CashFlows.AddAsync(cash);
-            }
 
             if (attachedTags != null)
             {
